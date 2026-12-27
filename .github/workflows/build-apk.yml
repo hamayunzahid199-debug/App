@@ -64,14 +64,17 @@ jobs:
         if: ${{ !inputs.skip_rust }}
         run: cargo install cargo-ndk --locked
 
-      - name: Build debug APK
+      - name: Build Rust core (arm64-v8a & armeabi-v7a)
+        if: ${{ !inputs.skip_rust }}
+        working-directory: ${{ env.PROJECT_DIR }}/rust/paxhub-core
+        run: |
+          cargo ndk -t arm64-v8a -t armeabi-v7a -o ../../app/src/main/jniLibs build --release
+          ls -lh ../../app/src/main/jniLibs/*/libpaxhub_core.so
+
+      - name: Build debug APK (bundling compiled Rust core)
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
-          if [ "${{ inputs.skip_rust }}" = "true" ]; then
-            gradle assembleDebug -PskipRust --stacktrace
-          else
-            gradle assembleDebug --stacktrace
-          fi
+          gradle assembleDebug -PskipRust --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
